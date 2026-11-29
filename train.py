@@ -51,7 +51,7 @@ Parser.add_argument('--Rule_Count', type=int, default=12)
 Parser.add_argument('--History_Length', type=int, default=100)
 Parser.add_argument('--Text_Length', type=int, default=512)
 Parser.add_argument('--Frame_Batch', type=int, default=8)
-Parser.add_argument('--Validation_Fraction', type=float, default=0.2)
+Parser.add_argument('--Validation_Fraction', type=float, default=0.1 / 0.8)
 Parser.add_argument('--Seed', type=int, default=42)
 Parser.add_argument('--Workers', type=int, default=4)
 Parser.add_argument('--Save_Every', type=int, default=50)
@@ -106,7 +106,7 @@ def Train(Args):
     print('Checkpoint loading complete.', flush=True)
     Warm_Start = Resume_State is not None and 'Optimizer' not in Resume_State
     if Resume_State is not None and not Warm_Start:
-        Keep = {'Run_Dir', 'Resume', 'Device', 'Workers', 'Epochs', 'Patience', 'Progress_Width', 'Train_File', 'Val_File', 'Data_Root', 'Text_Model', 'Save_Every'}
+        Keep = {'Run_Dir', 'Resume', 'Device', 'Workers', 'Epochs', 'Patience', 'Progress_Width', 'Train_File', 'Val_File', 'Data_Root', 'Text_Model', 'Save_Every', 'Validation_Fraction'}
         for Name, Value in Resume_State['Train_Args'].items():
             if Name not in Keep:
                 setattr(Args, Name, Value)
