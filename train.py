@@ -115,7 +115,7 @@ def Train(Args):
             setattr(Args, Name, Value)
         Args.Image_Size = Resume_State['Image_Size']
     Args.Min_Occupancy = 0.5 / Args.Rule_Count
-    Args.Dice_Weight = float(Args.Image_Size ** 2)
+    Args.Dice_Weight = 1.0
 
     random.seed(Args.Seed)
     np.random.seed(Args.Seed)
@@ -267,7 +267,7 @@ def Train(Args):
         Dice_Sum, Frame_Count = Dice_Score(Probability, Data['Original_Masks'], Valid)
         Val_Dice += Dice_Sum
         Val_Count += Frame_Count
-        Val_Loss += (Cross_Entropy + Args.Dice_Weight * Dice_Loss).item() * len(Images) / Args.Image_Size ** 2
+        Val_Loss += (Cross_Entropy + Args.Dice_Weight * Dice_Loss).item() * len(Images)
         Val_Samples += len(Images)
         Validation_Progress.set_postfix(Loss=f'{Val_Loss / Val_Samples:.4f}', Dice=f'{Val_Dice / Val_Count:.4f}', refresh=False)
         if random.randrange(Val_Count) < Frame_Count:

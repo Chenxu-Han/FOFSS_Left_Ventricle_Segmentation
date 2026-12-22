@@ -30,7 +30,7 @@ class FOFSS_Test(unittest.TestCase):
         self.Valid = torch.tensor([[1, 1, 1, 1], [1, 1, 0, 0]], dtype=torch.bool)
         self.Args = Train_Code.Parser.parse_args([])
         self.Args.Min_Occupancy = 0.5 / 3
-        self.Args.Dice_Weight = self.Args.Image_Size ** 2
+        self.Args.Dice_Weight = 1.0
         self.Phase = torch.tensor([[0., 1/3, 2/3, 1.], [0., 0., 0., 0.]])
         self.Phase_Valid = torch.tensor([[1, 1, 1, 1], [0, 0, 0, 0]], dtype=torch.bool)
 
@@ -91,14 +91,17 @@ class FOFSS_Test(unittest.TestCase):
                                           [[3., 0, 0, 0], [-3., 0, 0, 0], [float('nan')]*4, [float('nan')]*4]])
         output['Weights'] = torch.tensor([[[1.,0,0]]*4, [[1.,0,0]]*4])
         total, parts = Loss_Code.Training_Loss(output, self.Masks, self.Valid, torch.zeros(2,4), self.Model, self.Args, self.Phase, self.Phase_Valid)
-        area = 21 * 25
         self.assertEqual(parts['Text'], 0)
-        self.assertAlmostEqual(parts['Rule_Variance'] * area, -2/9, places=6)
-        self.assertAlmostEqual(parts['Occupancy'] * area, 2*(1/6)**2, places=6)
+        self.assertAlmostEqual(parts['Rule_Variance'], -6 * 2/9, places=6)
+        self.assertAlmostEqual(parts['Occupancy'], 2*(1/6)**2, places=6)
         expected_phase = ((output['Time'][0] - self.Phase[0])**2).mean()
-        self.assertAlmostEqual(parts['Phase'] * area, expected_phase.item(), places=6)
+        self.assertAlmostEqual(parts['Phase'], expected_phase.item(), places=6)
         expected_bce = torch.nn.functional.binary_cross_entropy(output['Posterior_Probability'][self.Valid], self.Masks[self.Valid], reduction='sum') / 2
-        self.assertAlmostEqual(parts['BCE'] * area, expected_bce.item(), places=3)
+        self.assertAlmostEqual(parts['BCE'], expected_bce.item(), places=3)
+        dice = 1 - Loss_Code.dice_coeff(output['Probability'][:, :, 0][self.Valid], self.Masks[:, :, 0][self.Valid])
+        self.assertAlmostEqual(parts['Dice_Loss'], dice.item(), places=6)
+        expected = sum(parts[k] for k in ('BCE', 'KL', 'Physical', 'Text', 'Dice_Loss', 'Auxiliary'))
+        torch.testing.assert_close(total, total.new_tensor(expected))
         total.backward()
         self.assertTrue(all(p.grad is None or torch.isfinite(p.grad).all() for p in self.Model.parameters()))
 
